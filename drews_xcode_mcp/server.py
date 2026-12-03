@@ -51,8 +51,31 @@ if LEGACY_PACKAGE_NAME:
 # drews_xcode_mcp/tools/ import this one.
 enforce_strict_tool_arguments()
 
+# Whether a tool's result is also sent as MCP `structuredContent`.
+#
+# Every tool returns a string, for which FastMCP publishes an output schema and
+# sends the result twice: once as text content and once as
+# `structuredContent.result`. Off, because the text copy is the one every client
+# in use can read (agy and Agent Smith read only text, Claude Code and Codex read
+# either), so the second copy only doubled each response on the wire -- and in
+# the model's context, for a client that forwards both. Set to True to send both
+# copies again.
+STRUCTURED_TOOL_OUTPUT_ENABLED = False
+
+
+class XcodeFastMCP(FastMCP):
+    """FastMCP whose tools follow STRUCTURED_TOOL_OUTPUT_ENABLED."""
+
+    def add_tool(self, fn, *args, structured_output=None, **kwargs):
+        """Register a tool, applying the server-wide structured-output setting
+        unless the registration states its own."""
+        if structured_output is None:
+            structured_output = STRUCTURED_TOOL_OUTPUT_ENABLED
+        super().add_tool(fn, *args, structured_output=structured_output, **kwargs)
+
+
 # Initialize the MCP server
-mcp = FastMCP("Xcode MCP Server", instructions=_INSTRUCTIONS)
+mcp = XcodeFastMCP("Xcode MCP Server", instructions=_INSTRUCTIONS)
 
 if LEGACY_PACKAGE_NAME:
     @mcp.prompt(name="migrate_to_drews_xcode_mcp")

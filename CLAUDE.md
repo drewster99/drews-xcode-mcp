@@ -104,6 +104,7 @@ python tests/test_run_guard.py         # Per-project run/test exclusivity guard
 python tests/test_manifest_wait.py     # LogStoreManifest UUID-diff wait regression tests
 python tests/test_xcresult_wait.py     # xcresult new-bundle selection tests
 python tests/test_run_destination_filtering.py  # list_run_destinations platform filter and arch trimming
+python tests/test_tool_output_format.py  # Tool results are sent once, as text (structured output off)
 python tests/test_runner.py            # Test runner infrastructure (not a test suite)
 
 # Tests automatically:
@@ -211,6 +212,25 @@ creates a second copy to drift; write it in the docstring only. An explicit
 `Field(description=...)` is honored and left alone if a tool ever needs to
 override. A parameter absent from the `Args:` block raises at import, so the
 server will not start while a parameter is undocumented.
+
+### Tool Results Are Sent Once, As Text
+
+Every tool returns a string. FastMCP publishes an output schema for such a tool
+and sends each result twice: as text content and again as
+`structuredContent.result`. `server.STRUCTURED_TOOL_OUTPUT_ENABLED` is `False`,
+so `XcodeFastMCP.add_tool` registers every tool with `structured_output=False`:
+no output schema, one text copy.
+
+Text is the copy to keep because it is the one every client in use can read.
+Tested 2026-12-03 with a probe server whose two copies differed: agy 1.4.11 and
+Agent Smith (`MCPClientHost.swift` reads only `result.content`) receive only
+text, so a structured-only result reaches them empty; Claude Code 2.1.325 uses
+the structured copy when there is one and text otherwise; Codex CLI 0.172.0
+hands its model both, so the second copy doubled every response in its context.
+
+The switch exists so both copies can be turned back on; do not delete it.
+Dropping the text copy instead is only safe once every client reads
+`structuredContent`. `tests/test_tool_output_format.py` pins all of this.
 
 ### Configuration Overrides Are Absolute
 
