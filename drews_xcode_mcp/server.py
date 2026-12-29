@@ -198,6 +198,14 @@ TOOL_CREATE = ToolAnnotations(
     openWorldHint=False,
 )
 
+# Notification history overwrites a local report and can reopen TextEdit on each call.
+TOOL_NOTIFICATION_HISTORY = ToolAnnotations(
+    readOnlyHint=False,
+    idempotentHint=False,
+    destructiveHint=True,
+    openWorldHint=False,
+)
+
 # Settles a piece of local state (run destination, stopping a run). Re-applying
 # the same call lands on the same state, and nothing is destroyed.
 TOOL_MUTATING_IDEMPOTENT = ToolAnnotations(
