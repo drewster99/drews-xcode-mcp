@@ -58,6 +58,14 @@ class ToolOutputFormatTests(unittest.TestCase):
         with_schema = sorted(tool.name for tool in tools if tool.output_schema is not None)
         self.assertEqual(with_schema, [])
 
+    def test_notification_history_advertises_local_side_effects(self):
+        tools = anyio.run(server.mcp.list_tools)
+        history = next(tool for tool in tools if tool.name == "debug_list_notification_history")
+        self.assertIs(history.annotations.readOnlyHint, False)
+        self.assertIs(history.annotations.destructiveHint, True)
+        self.assertIs(history.annotations.idempotentHint, False)
+        self.assertIs(history.annotations.openWorldHint, False)
+
     def test_result_is_sent_once_as_text(self):
         listed_tool, result = _call_probe_tool()
         self.assertIsNone(listed_tool.outputSchema)
